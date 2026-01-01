@@ -45,35 +45,35 @@ def main():
     print("=" * 60)
     
     # Analizar seguidores
-    print("\n📊 Procesando SEGUIDORES...")
+    print("\n[*] Procesando SEGUIDORES...")
     print("-" * 60)
     try:
         followers_output = os.path.join(OUTPUT_DIR, 'seguidores.xlsx')
         followers_df = create_file(followers_output, FOLLOWERS_HTML)
-        print(f"✓ Seguidores exportados correctamente")
-        print(f"  📁 Guardado en: {followers_output}")
-        print(f"  📊 Total de registros: {len(followers_df)}")
+        print(f"[+] Seguidores exportados correctamente")
+        print(f"    Guardado en: {followers_output}")
+        print(f"    Total de registros: {len(followers_df)}")
     except Exception as e:
-        print(f"✗ Error procesando seguidores:")
-        print(f"  {str(e)}")
-        print(f"  ⚠️  Verifica que la ruta sea correcta")
+        print(f"[-] Error procesando seguidores:")
+        print(f"    {str(e)}")
+        print(f"    Verifica que la ruta sea correcta")
     
     # Analizar seguidos
-    print("\n📊 Procesando SEGUIDOS...")
+    print("\n[*] Procesando SEGUIDOS...")
     print("-" * 60)
     try:
         following_output = os.path.join(OUTPUT_DIR, 'seguidos.xlsx')
         following_df = create_file(following_output, FOLLOWING_HTML)
-        print(f"✓ Seguidos exportados correctamente")
-        print(f"  📁 Guardado en: {following_output}")
-        print(f"  📊 Total de registros: {len(following_df)}")
+        print(f"[+] Seguidos exportados correctamente")
+        print(f"    Guardado en: {following_output}")
+        print(f"    Total de registros: {len(following_df)}")
     except Exception as e:
-        print(f"✗ Error procesando seguidos:")
-        print(f"  {str(e)}")
-        print(f"  ⚠️  Verifica que la ruta sea correcta")
+        print(f"[-] Error procesando seguidos:")
+        print(f"    {str(e)}")
+        print(f"    Verifica que la ruta sea correcta")
     
     print("\n" + "=" * 60)
-    print("✓ Análisis completado")
+    print("[+] Analisis completado")
     print("=" * 60)
 
 

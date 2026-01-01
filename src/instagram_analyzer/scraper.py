@@ -5,8 +5,8 @@ Módulo para extraer y procesar datos de seguidores de Instagram
 import urllib.request as urllib2
 from bs4 import BeautifulSoup
 from datetime import datetime
-import pandas as pd
-from typing import Optional
+from typing import Optional, List, Dict
+from openpyxl import Workbook
 import logging
 
 # Configurar logging
@@ -17,7 +17,38 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def create_file(file_path: str, url: str) -> Optional[pd.DataFrame]:
+class SimpleDataFrame:
+    """Clase simple para simular un DataFrame de pandas sin dependencias"""
+    def __init__(self, columns: List[str]):
+        self.columns = columns
+        self.data = []
+    
+    def append_row(self, row: List):
+        """Agregar una fila de datos"""
+        self.data.append(dict(zip(self.columns, row)))
+    
+    def __len__(self):
+        return len(self.data)
+    
+    def to_excel(self, filename: str):
+        """Exportar a archivo Excel"""
+        wb = Workbook()
+        ws = wb.active
+        
+        # Escribir encabezados
+        for col_idx, col_name in enumerate(self.columns, 1):
+            ws.cell(row=1, column=col_idx, value=col_name)
+        
+        # Escribir datos
+        for row_idx, row_data in enumerate(self.data, 2):
+            for col_idx, col_name in enumerate(self.columns, 1):
+                ws.cell(row=row_idx, column=col_idx, value=row_data.get(col_name))
+        
+        # Guardar el archivo
+        wb.save(filename)
+
+
+def create_file(file_path: str, url: str) -> Optional[SimpleDataFrame]:
     """
     Extrae datos de seguidores/seguidos desde un archivo HTML de Instagram
     y los exporta a un archivo Excel.
@@ -27,7 +58,7 @@ def create_file(file_path: str, url: str) -> Optional[pd.DataFrame]:
         url (str): URL o ruta al archivo HTML de Instagram
         
     Returns:
-        pd.DataFrame: DataFrame con los datos extraídos
+        SimpleDataFrame: DataFrame con los datos extraídos
         
     Raises:
         Exception: Si hay error al descargar o procesar el archivo
@@ -53,17 +84,17 @@ def create_file(file_path: str, url: str) -> Optional[pd.DataFrame]:
             'fecha_desde_que_me_sigue_con_formato'
         ]
         
-        df = pd.DataFrame(columns=columns)
+        df = SimpleDataFrame(columns=columns)
         
         for idx, x in enumerate(mydivs):
             try:
                 row = extract_user_data(x)
-                df.loc[len(df)] = row
+                df.append_row(row)
             except Exception as e:
                 logger.warning(f"Error procesando registro {idx}: {str(e)}")
                 continue
         
-        df.to_excel(file_path, index=False)
+        df.to_excel(file_path)
         logger.info(f"✓ Datos exportados a: {file_path}")
         logger.info(f"✓ Total de registros: {len(df)}")
         
@@ -109,9 +140,9 @@ def format_instagram_date(date_string: str) -> datetime:
         datetime: Objeto datetime formateado
         
     Example:
-        >>> fecha = format_instagram_date('ene 15, 2023, 10:30 PM')
+        >>> fecha = format_instagram_date('ene 15, 2023 10:30 am')
         >>> print(fecha)
-        2023-01-15 22:30:00
+        2023-01-15 10:30:00
     """
     # Diccionario de reemplazos para múltiples idiomas
     replacements = {
@@ -127,12 +158,24 @@ def format_instagram_date(date_string: str) -> datetime:
         'nov': 'nov',  # Noviembre
     }
     
-    processed_date = date_string.lower()
+    processed_date = date_string.lower().strip()
     for es, en in replacements.items():
         processed_date = processed_date.replace(es, en)
     
-    try:
-        return datetime.strptime(processed_date, '%b %d, %Y, %I:%M %p')
-    except ValueError as e:
-        logger.error(f"Error al formatear fecha '{date_string}': {str(e)}")
-        raise
+    # Intentar múltiples formatos de fecha
+    formats_to_try = [
+        '%b %d, %Y, %I:%M %p',  # ago 20, 2020, 6:08 pm
+        '%b %d, %Y %I:%M %p',   # ago 20, 2020 6:08 pm
+        '%b %d, %Y %I:%M%p',    # ago 20, 2020 6:08pm
+        '%b %d %Y %I:%M %p',    # ago 20 2020 6:08 pm
+    ]
+    
+    for date_format in formats_to_try:
+        try:
+            return datetime.strptime(processed_date, date_format)
+        except ValueError:
+            continue
+    
+    # Si ningún formato funciona, registrar error
+    logger.error(f"Error al formatear fecha '{date_string}': ningún formato coincide")
+    raise ValueError(f"No se pudo parsear la fecha: '{date_string}'")
